@@ -5,6 +5,7 @@ namespace Ndx\SimpleRedirect\Import;
 use Illuminate\Support\Facades\Log;
 use League\Csv\Info;
 use League\Csv\Reader;
+use Ndx\SimpleRedirect\Data\Redirect as RedirectData;
 use Ndx\SimpleRedirect\Facades\Redirect;
 use Statamic\Facades\Site;
 
@@ -44,7 +45,7 @@ class CsvImporter
                 continue;
             }
 
-            $key = $row['source'] . '|' . $row['destination'];
+            $key = RedirectData::normalizeSource($row['source'], $row['regex']) . '|' . $row['destination'];
 
             if (isset($existingRedirects[$key])) {
                 Log::info('Simple Redirects Import: Skipped row - already exists', [
