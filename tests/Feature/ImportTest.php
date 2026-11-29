@@ -49,6 +49,35 @@ describe('CsvImporter integration with repository', function () {
 
         expect(Redirect::all())->toHaveCount(2);
     });
+
+    it('skips duplicate rows within the same file', function () {
+        $csv = makeCsv([
+            ['source', 'destination'],
+            ['/old', '/new'],
+            ['/old', '/new'],
+        ]);
+
+        $importer = new CsvImporter(new ColumnMapper);
+        $importer->import($csv);
+
+        expect(Redirect::all())->toHaveCount(1);
+    });
+
+    it('skips duplicates when the source lacks a leading slash', function () {
+        Redirect::save(Redirect::make()->source('/existing')->destination('/target'));
+
+        $csv = makeCsv([
+            ['source', 'destination'],
+            ['existing', '/target'],
+            ['old', '/new'],
+            ['/old', '/new'],
+        ]);
+
+        $importer = new CsvImporter(new ColumnMapper);
+        $importer->import($csv);
+
+        expect(Redirect::all())->toHaveCount(2);
+    });
 });
 
 describe('external format integration', function () {

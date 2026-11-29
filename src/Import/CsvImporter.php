@@ -5,6 +5,7 @@ namespace Ndx\SimpleRedirect\Import;
 use Illuminate\Support\Facades\Log;
 use League\Csv\Info;
 use League\Csv\Reader;
+use Ndx\SimpleRedirect\Data\Redirect as RedirectData;
 use Ndx\SimpleRedirect\Facades\Redirect;
 use Statamic\Facades\Site;
 
@@ -28,8 +29,8 @@ class CsvImporter
         $availableSites = Site::all()->keys()->all();
 
         $existingRedirects = Redirect::all()
-            ->map(fn ($redirect) => $redirect->source() . '|' . $redirect->destination())
-            ->toArray();
+            ->mapWithKeys(fn ($redirect) => [$redirect->source() . '|' . $redirect->destination() => true])
+            ->all();
 
         $rows = array_map(fn ($record) => $this->transformRow($record, $mapping, $availableSites), iterator_to_array($reader->getRecords()));
         $rows = $this->sortByOrderColumn($rows, $mapping);
@@ -44,7 +45,9 @@ class CsvImporter
                 continue;
             }
 
-            if (in_array($row['source'] . '|' . $row['destination'], $existingRedirects)) {
+            $key = RedirectData::normalizeSource($row['source'], $row['regex']) . '|' . $row['destination'];
+
+            if (isset($existingRedirects[$key])) {
                 Log::info('Simple Redirects Import: Skipped row - already exists', [
                     'source'      => $row['source'] ?? null,
                     'destination' => $row['destination'] ?? null,
@@ -54,6 +57,8 @@ class CsvImporter
             }
 
             $this->createRedirect($row);
+
+            $existingRedirects[$key] = true;
         }
     }
 
